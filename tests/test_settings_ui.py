@@ -148,22 +148,18 @@ def probe():
             return (visible_matches or matches)[-1]
         def assert_navigation_alignment():
             by_name = {obj.objectName(): obj for obj in objects() if obj.objectName()}
-            for page in range(6):
-                name = "navigation_" + str(page) if page < 5 else "aboutNavigation"
-                label_name = "navigationLabel_" + str(page) if page < 5 else "aboutNavigationLabel"
-                label = by_name[label_name]
-                icon = by_name[name + "_icon"]
-                background = by_name[name + "_background"]
-                text = label.property("text")
-                sample = "中" if any("\u3400" <= ch <= "\u9fff" for ch in text) else "Hx"
-                ink = QFontMetricsF(label.property("font")).tightBoundingRect(sample)
-                ink_center = label.mapToScene(QPointF(
-                    0, label.property("baselineOffset") + ink.y() + ink.height() / 2
-                )).y()
-                icon_center = icon.mapToScene(QPointF(0, icon.height() / 2)).y()
-                background_center = background.mapToScene(QPointF(0, background.height() / 2)).y()
-                assert abs(ink_center - icon_center) < 0.1, (name, ink_center, icon_center)
-                assert abs(ink_center - background_center) < 0.1, (name, ink_center, background_center)
+            last_right = 0
+            top = by_name["navigation_0"].mapToScene(QPointF()).y()
+            for page in range(5):
+                tab = by_name["navigation_" + str(page)]
+                label = by_name["navigationLabel_" + str(page)]
+                pos = tab.mapToScene(QPointF())
+                assert abs(pos.y() - top) < 1 and pos.x() >= last_right
+                assert label.property("text") and label.width() <= tab.width()
+                assert tab.property("selected") == (window.property("currentPage") == page)
+                last_right = pos.x() + tab.width()
+            assert last_right <= window.width()
+            assert by_name["aboutNavigation"].mapToScene(QPointF()).y() < top
         def invoke(obj, method, value):
             assert QMetaObject.invokeMethod(obj, method, Q_ARG("QVariant", value)), method
             settle()
@@ -230,7 +226,7 @@ def probe():
         assert cfg == before, "Opening pages must not write settings"
         save.assert_not_called(); core_save.assert_not_called()
         assert not haptic_events, "Opening settings must not play a preview"
-        # Device status belongs to the persistent sidebar. Hardware reports
+        # Device status belongs to the persistent header. Hardware reports
         # update it without saving preferences or borrowing a page's state.
         status = find("sidebarDeviceStatus")
         transport_before = backend._connected_device_transport
@@ -284,11 +280,7 @@ def probe():
         for page in (0, 1, 2, 3, 4, 0):
             window.setProperty("currentPage", page); settle()
             assert status.property("visible")
-        label_x = find("navigationLabel_0").mapToScene(QPointF()).x()
-        for name in ("navigationLabel_4", "aboutNavigationLabel"):
-            position_x = find(name).mapToScene(QPointF()).x()
-            assert abs(position_x - label_x) < 1, (name, position_x, label_x)
-        about_label = find("aboutNavigationLabel")
+        about_label = find("aboutNavigation")
         normal_font = about_label.property("font")
         larger_font = about_label.property("font")
         larger_font.setPixelSize(20)
@@ -499,18 +491,13 @@ def probe():
         window.setProperty("currentPage", 4); settle()
         app_before = copy.deepcopy(cfg)
         toggle(find("startMinimizedSwitch")); toggle(find("startMinimizedSwitch"))
-        activate(find("appearanceCombo"), 2)
-        assert cfg["settings"]["appearance_mode"] == "dark"
-        activate(find("appearanceCombo"), 0)
-        assert cfg["settings"]["appearance_mode"] == "system"
-        appearance = find("appearanceCombo")
-        reveal(appearance)
-        appearance.forceActiveFocus()
-        QTest.keyClick(window, Qt.Key.Key_Space); settle()
-        QTest.keyClick(window, Qt.Key.Key_Down)
-        QTest.keyClick(window, Qt.Key.Key_Return); settle()
-        assert cfg["settings"]["appearance_mode"] == "light"
-        activate(appearance, 0)
+        for mode in ("dark", "system", "light", "system"):
+            swatch = find("appearance_" + mode)
+            reveal(swatch)
+            swatch.forceActiveFocus()
+            QTest.keyClick(window, Qt.Key.Key_Space); settle()
+            assert cfg["settings"]["appearance_mode"] == mode
+            assert swatch.property("chosen")
         activate(find("languageCombo"), 0)
         assert cfg["settings"]["language"] == "en"
         activate(find("languageCombo"), 1)
@@ -600,8 +587,8 @@ def probe():
                         assert sector.x() >= 0 and sector.x() + sector.width() <= ring.width() + 1
                         assert sector.y() >= 0 and sector.y() + sector.height() <= ring.height() + 1
                 elif page == 4:
-                    assert find("appearanceCombo").width() <= 181
-                    assert find("appearanceCombo").height() == 36
+                    assert find("appearanceCombo").width() <= form.width()
+                    assert find("appearanceCombo").height() == 92
             for position in title_positions[1:]:
                 assert abs(position[0] - title_positions[0][0]) < 1, (width, title_positions)
                 assert abs(position[1] - title_positions[0][1]) < 1, (width, title_positions)
@@ -643,10 +630,10 @@ def probe():
                           "hotspot_outer_target_click": True, "wide_layout_and_restore": True,
                           "page_title_alignment_across_five_pages": True,
                           "desktop_control_sizes_and_form_widths": True,
-                          "navigation_glyph_vertical_alignment": True,
+                          "horizontal_navigation_alignment": True,
                           "haptic_selection_preview": True, "all_slider_release_commits": True,
                           "wheel_and_force_gui_responsive_during_hardware_wait": True,
-                          "global_device_status_states_and_sidebar_alignment": True}))
+                          "global_device_status_states_and_header_alignment": True}))
         window.deleteLater(); app.processEvents()
 
 

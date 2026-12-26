@@ -751,7 +751,15 @@ Item {
         return false
     }
 
+    property bool advanced: false
+    readonly property bool showDeck: backend.g502.supported && backend.mouseConnected && !advanced
+    Loader {
+        anchors.fill: parent
+        active: mousePage.showDeck
+        sourceComponent: Component { ButtonDeck { editor: mousePage; actionDelegate: actionComboDelegate } }
+    }
     ColumnLayout {
+        visible: !mousePage.showDeck
         objectName: "mouseSettingsContent"
         readonly property real viewportWidth: mousePage.width
         width: Math.max(0, Math.min(viewportWidth - 2 * Theme.pageGutter, Theme.pageMaximumWidth))
@@ -761,6 +769,12 @@ Item {
         spacing: 14
         SettingsPageHeader {
             title: s["ui.buttons"]
+            SettingsButton {
+                anchors.right: parent.right
+                visible: mousePage.advanced && backend.g502.supported
+                text: lm.language==="zh_CN" ? "返回按键图" : "Button map"
+                onClicked: mousePage.advanced=false
+            }
         }
         RowLayout {
             Layout.fillWidth: true

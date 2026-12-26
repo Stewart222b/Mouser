@@ -18,6 +18,7 @@ Switch {
         border.color: control.theme.textSecondary
         Rectangle {
             x: control.checked ? 22 : 4
+            Behavior on x { NumberAnimation { duration:115 } }
             y: 4
             width: 12; height: 12; radius: 6
             color: control.checked ? control.theme.bg : control.theme.textSecondary

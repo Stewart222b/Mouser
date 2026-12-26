@@ -9,6 +9,18 @@ from core.g502_onboard import CONTROLS, SOFTWARE_KEYS, G502Onboard, action_choic
 
 
 class G502Backend(QObject):
+    @Slot(result=bool)
+    def dynamicLightingEnabled(self):
+        import sys
+        if sys.platform != "win32":
+            return False
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Lighting") as key:
+                return bool(winreg.QueryValueEx(key, "AmbientLightingEnabled")[0])
+        except OSError:
+            return False
+
     supportedChanged = Signal()
     stateChanged = Signal()
     busyChanged = Signal()

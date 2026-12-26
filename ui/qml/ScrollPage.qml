@@ -58,7 +58,35 @@ Item {
         return s["scroll.update_idle"]
     }
 
+    readonly property bool wheelView: !applicationSettings && backend.g502.supported
+    readonly property bool zh:lm.language==="zh_CN"
+    Item {
+        visible:scrollPage.wheelView
+        width:parent.width*0.43
+        anchors { top:parent.top; bottom:parent.bottom; margins:20 }
+        clip:true
+        Image {
+            id: zoom
+            source:parent.visible ? backend.g502.imageSource("top") : ""
+            width:parent.width*1.38
+            height:width*1.7
+            x:parent.width/2-width*0.571
+            y:parent.height*0.44-height*0.27
+            mipmap:true
+            Text {
+                anchors.horizontalCenter:parent.left
+                anchors.horizontalCenterOffset:parent.width*0.571
+                y:parent.height*0.155
+                text:"↑"; color:scrollPage.theme.accent; font.pixelSize:38
+            }
+            Text {
+                x:parent.width*0.571-width/2; y:parent.height*0.345
+                text:"↓"; color:scrollPage.theme.accent; font.pixelSize:38
+            }
+        }
+    }
     SettingsPageHeader {
+        visible:!scrollPage.wheelView
         x: settingsContent.x
         y: Theme.pageTopPadding
         width: settingsContent.width
@@ -67,7 +95,8 @@ Item {
     ScrollView {
         id: pageScroll
         anchors.fill: parent
-        anchors.topMargin: Theme.pageTopPadding + Theme.pageHeaderHeight
+        anchors.leftMargin:scrollPage.wheelView ? scrollPage.width*0.43 : 0
+        anchors.topMargin: scrollPage.wheelView ? 14 : Theme.pageTopPadding + Theme.pageHeaderHeight
         clip: true
         contentWidth: availableWidth
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
@@ -75,8 +104,69 @@ Item {
             id: settingsContent
             objectName: scrollPage.applicationSettings ? "appSettingsContent" : "pointerSettingsContent"
             viewportWidth: pageScroll.availableWidth
+            maximumWidth: Theme.pageMaximumWidth
             SettingsForm {
                 objectName: scrollPage.applicationSettings ? "appSettingsForm" : "pointerSettingsForm"
+                SettingsSection {
+                    width: parent.width
+                    visible: !scrollPage.applicationSettings
+                    title: s["scroll.scroll_direction"]
+                    SettingRow {
+                        width: parent.width
+                        label: s["scroll.invert_vertical"]
+                        SettingsSwitch {
+                            objectName: "invertVerticalSwitch"
+                            checked: backend.invertVScroll
+                            Accessible.name: s["scroll.invert_vertical"]
+                            onClicked: backend.setInvertVScroll(checked)
+                        }
+                    }
+                    SettingRow {
+                        width: parent.width
+                        label: s["scroll.invert_horizontal"]
+                        SettingsSwitch {
+                            objectName: "invertHorizontalSwitch"
+                            checked: backend.invertHScroll
+                            Accessible.name: s["scroll.invert_horizontal"]
+                            onClicked: backend.setInvertHScroll(checked)
+                        }
+                    }
+                    SettingRow {
+                        width: parent.width
+                        visible: backend.isMacOS
+                        label: s["scroll.ignore_trackpad"]
+                        description: s["scroll.ignore_trackpad_desc"]
+                        SettingsSwitch {
+                            checked: backend.ignoreTrackpad
+                            Accessible.name: s["scroll.ignore_trackpad"]
+                            onClicked: backend.setIgnoreTrackpad(checked)
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        topPadding: 12
+                        text: s["scroll.dpi_note"]
+                        font { family: uiState.fontFamily; pixelSize: 12 }
+                        color: scrollPage.theme.textSecondary
+                        wrapMode: Text.WordWrap
+                    }
+                }
+                SettingsSection {
+                    width:parent.width
+                    visible:scrollPage.wheelView
+                    title:scrollPage.zh?"滚动测试":"Scroll test"
+                    ListView {
+                        width:parent.width; height:136; clip:true
+                        model:42
+                        ScrollBar.vertical: ScrollBar { policy:ScrollBar.AlwaysOn }
+                        delegate:Row {
+                            required property int index
+                            height:34; spacing:18
+                            Text { text:String(index+1).padStart(2,"0"); color:scrollPage.theme.accent; font.family:"Consolas"; font.pixelSize:14 }
+                            Rectangle { y:6; height:5; radius:2; width: (index%3===0?0.73:0.46)*parent.ListView.view.width; color:scrollPage.theme.border }
+                        }
+                    }
+                }
                 SettingsSection {
                     objectName: "pointerSettingsSection"
                     width: parent.width
@@ -167,50 +257,6 @@ Item {
                     }
                 }
                 SettingsSection {
-                    width: parent.width
-                    visible: !scrollPage.applicationSettings
-                    title: s["scroll.scroll_direction"]
-                    SettingRow {
-                        width: parent.width
-                        label: s["scroll.invert_vertical"]
-                        SettingsSwitch {
-                            objectName: "invertVerticalSwitch"
-                            checked: backend.invertVScroll
-                            Accessible.name: s["scroll.invert_vertical"]
-                            onClicked: backend.setInvertVScroll(checked)
-                        }
-                    }
-                    SettingRow {
-                        width: parent.width
-                        label: s["scroll.invert_horizontal"]
-                        SettingsSwitch {
-                            objectName: "invertHorizontalSwitch"
-                            checked: backend.invertHScroll
-                            Accessible.name: s["scroll.invert_horizontal"]
-                            onClicked: backend.setInvertHScroll(checked)
-                        }
-                    }
-                    SettingRow {
-                        width: parent.width
-                        visible: backend.isMacOS
-                        label: s["scroll.ignore_trackpad"]
-                        description: s["scroll.ignore_trackpad_desc"]
-                        SettingsSwitch {
-                            checked: backend.ignoreTrackpad
-                            Accessible.name: s["scroll.ignore_trackpad"]
-                            onClicked: backend.setIgnoreTrackpad(checked)
-                        }
-                    }
-                    Text {
-                        width: parent.width
-                        topPadding: 12
-                        text: s["scroll.dpi_note"]
-                        font { family: uiState.fontFamily; pixelSize: 12 }
-                        color: scrollPage.theme.textSecondary
-                        wrapMode: Text.WordWrap
-                    }
-                }
-                SettingsSection {
                     objectName: "appearanceSettingsSection"
                     width: parent.width
                     visible: scrollPage.applicationSettings
@@ -218,18 +264,39 @@ Item {
                     SettingRow {
                         width: parent.width
                         label: s["scroll.appearance"]
-                        SettingsComboBox {
-                            objectName: "appearanceCombo"
-                            Layout.preferredWidth: 180
-                            model: scrollPage.appearanceOptions
-                            textRole: "label"
-                            currentIndex: {
-                                for (var i = 0; i < scrollPage.appearanceOptions.length; ++i)
-                                    if (scrollPage.appearanceOptions[i].value === backend.appearanceMode) return i
-                                return 0
+                        Row {
+                            objectName:"appearanceCombo"
+                            spacing:14
+                            Repeater {
+                                model:scrollPage.appearanceOptions
+                                AbstractButton {
+                                    id: swatch
+                                    objectName:"appearance_"+modelData.value
+                                    required property var modelData
+                                    readonly property bool chosen:backend.appearanceMode===modelData.value
+                                    width:128; height:92
+                                    text:modelData.label
+                                    onClicked:backend.setAppearanceMode(modelData.value)
+                                    contentItem:Column {
+                                        spacing:6
+                                        Rectangle {
+                                            width:128; height:62; radius:5
+                                            color:swatch.modelData.value==="light"?"#e6ebef":"#111921"
+                                            border.color:swatch.chosen || swatch.hovered || swatch.visualFocus ? scrollPage.theme.accent : scrollPage.theme.border
+                                            border.width:swatch.chosen?3:1
+                                            Rectangle {
+                                                x:6; y:6; height:50; width:swatch.modelData.value==="system"?58:26
+                                                color:swatch.modelData.value==="dark"?"#253441":"#c3ccd8"
+                                            }
+                                            Column {
+                                                x:72; y:14; spacing:7
+                                                Repeater { model:3; Rectangle { width:42; height:5; color:index===0?"#009fae":"#738392" } }
+                                            }
+                                        }
+                                        Text { width:128; horizontalAlignment:Text.AlignHCenter; text:swatch.text; color:scrollPage.theme.textPrimary; font.pixelSize:13 }
+                                    }
+                                }
                             }
-                            font { family: uiState.fontFamily; pixelSize: 13 }
-                            onActivated: function(index) { backend.setAppearanceMode(scrollPage.appearanceOptions[index].value) }
                         }
                     }
                     SettingRow {

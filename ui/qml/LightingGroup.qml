@@ -11,6 +11,7 @@ Column {
     property bool customAnimation: false
     property bool dirty: false
     property bool initialized: false
+    signal editing()
     property string mode: "keep"
     property var s: lm.strings
     readonly property var theme: Theme.palette(uiState.darkMode)
@@ -34,26 +35,10 @@ Column {
     onCustomAnimationChanged: if (!dirty) load()
     Component.onCompleted: { initialized = true; load() }
 
-    Text {
-        width: parent.width
-        topPadding: 24
-        bottomPadding: 8
-        text: group.title
-        color: group.theme.textPrimary
-        font { family: uiState.fontFamily; pixelSize: 17; weight: Font.DemiBold }
-    }
-    Text {
-        width: parent.width
-        bottomPadding: 12
-        text: group.description
-        wrapMode: Text.WordWrap
-        color: group.theme.textSecondary
-        font { family: uiState.fontFamily; pixelSize: 12 }
-    }
     SettingRow {
         width: parent.width
-        label: s["light.effect"]
-        description: group.customAnimation ? s["light.custom_active"] : ""
+        label: group.title
+        description: group.customAnimation ? s["light.custom_active"] : group.description
         SettingsComboBox {
             id: effectChoice
             objectName: group.objectName + "Effect"
@@ -63,6 +48,7 @@ Column {
             onActivated: function(index) {
                 group.mode = group.modes[index]
                 group.dirty = group.mode !== "keep"
+                group.editing()
             }
         }
     }
@@ -80,22 +66,33 @@ Column {
             objectName: group.objectName + "Color"
             Layout.preferredWidth: 150
             maximumLength: 7
-            placeholderText: "#66AAFF"
+            Layout.preferredHeight: 36
             Accessible.name: group.title + " " + s["light.color"]
-            onTextEdited: group.dirty = true
+            onTextEdited: { group.dirty = true; group.editing() }
         }
     }
     SettingRow {
         width: parent.width
         visible: group.animated
         label: s["light.period"]
-        SpinBox {
+        Slider {
+            Layout.preferredWidth: 96
+            from: 1; to: 20; stepSize: 1
+            value: periodInput.value
+            Accessible.name: group.title + " " + s["light.period"]
+            onMoved: {
+                periodInput.value = Math.round(value)
+                group.dirty = true
+                group.editing()
+            }
+        }
+        SettingsSpinBox {
             id: periodInput
             objectName: group.objectName + "Period"
             from: 1; to: 20; value: 5
-            Layout.preferredWidth: 150
+            Layout.preferredWidth: 116
             Accessible.name: group.title + " " + s["light.period"]
-            onValueModified: group.dirty = true
+            onValueModified: { group.dirty = true; group.editing() }
         }
     }
 }

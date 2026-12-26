@@ -6,6 +6,8 @@ import "Theme.js" as Theme
 Button {
     id: control
     readonly property var theme: Theme.palette(uiState.darkMode)
+    property bool primary: false
+    palette.buttonText: primary && enabled ? theme.bg : theme.textPrimary
     implicitHeight: Theme.controlHeight
     Layout.minimumHeight: Theme.controlHeight
     Layout.maximumHeight: Theme.controlHeight
@@ -16,12 +18,20 @@ Button {
     topPadding: 0
     bottomPadding: 0
     font { family: uiState.fontFamily; pixelSize: 13 }
-    background: Rectangle {
-        radius: 4
-        color: control.down || control.checked ? control.theme.accentDim
+    contentItem: Text {
+        text:control.text
+        font:control.font
+        color:!control.enabled ? control.theme.textDim : control.primary ? control.theme.bg : control.theme.textPrimary
+        verticalAlignment:Text.AlignVCenter
+        horizontalAlignment:Text.AlignHCenter
+        elide:Text.ElideRight
+    }
+    background: EdgePanel {
+        cut: 7
+        fillColor: control.primary && control.enabled ? (control.hovered ? control.theme.accentHover : control.theme.accent) : control.down || control.checked ? control.theme.accentDim
              : control.hovered ? control.theme.bgCardHover
              : control.flat ? "transparent" : control.theme.bgSubtle
-        border.width: control.visualFocus ? 2 : control.flat ? 0 : 1
-        border.color: control.visualFocus ? control.theme.accent : control.theme.border
+        thickness: control.visualFocus ? 2 : control.flat ? 0 : 1
+        stroke: control.visualFocus || control.hovered ? control.theme.accent : control.theme.border
     }
 }

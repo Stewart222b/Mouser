@@ -63,107 +63,106 @@ ApplicationWindow {
     Material.background: theme.bg
     Material.foreground: theme.textPrimary
 
-    RowLayout {
+    Canvas {
+        anchors.fill: parent
+        visible: root.darkMode
+        onPaint: {
+            const c=getContext("2d")
+            c.clearRect(0,0,width,height)
+            c.fillStyle="#31414a"
+            for(let x=10;x<width;x+=19)
+                for(let y=12;y<height;y+=19) c.fillRect(x,y,1,1)
+        }
+    }
+    ColumnLayout {
         anchors.fill: parent
         spacing: 0
         Rectangle {
-            id: sidebar
-            Layout.preferredWidth: 184
-            Layout.fillHeight: true
-            color: root.theme.bgSidebar
-            ColumnLayout {
+            Layout.fillWidth: true
+            implicitHeight: 48
+            color: root.theme.bg
+            RowLayout {
                 anchors.fill: parent
-                anchors.margins: 12
-                spacing: 4
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 15
-                    Layout.leftMargin: 12
-                    Layout.bottomMargin: 5
-                    spacing: 10
-                    AppIcon { name: "mouse-simple"; Layout.preferredWidth: 22; Layout.preferredHeight: 24; iconColor: root.theme.textPrimary }
-                    Text {
-                        text: "Mouser"
-                        font { family: uiState.fontFamily; pixelSize: 18; weight: Font.DemiBold }
-                        color: root.theme.textPrimary
-                    }
-                }
-                ColumnLayout {
-                    Layout.leftMargin: 12
-                    Layout.bottomMargin: 20
-                    Layout.fillWidth: true
-                    spacing: 3
-                    Text {
-                        objectName: "sidebarDeviceName"
-                        Layout.fillWidth: true
-                        text: backend.mouseConnected ? backend.deviceDisplayName : root.s["device.mouse"]
-                        font { family: uiState.fontFamily; pixelSize: 12 }
-                        color: root.theme.textSecondary
-                        elide: Text.ElideRight
-                    }
-                    DeviceStatus {
-                        objectName: "sidebarDeviceStatus"
-                        Layout.fillWidth: true
-                        connected: backend.mouseConnected
-                        connectionType: backend.connectionType
-                        batteryLevel: backend.batteryLevel
-                        charging: backend.batteryCharging
-                        theme: root.theme
-                        s: root.s
-                        fontFamily: uiState.fontFamily
-                    }
-                }
-                Repeater {
-                    model: root.navModel
-                    SidebarNavigationButton {
-                        enabled: !root.shortcutsBlocked
-                        required property var modelData
-                        objectName: "navigation_" + modelData.page
-                        labelObjectName: "navigationLabel_" + modelData.page
-                        Layout.fillWidth: true
-                        text: lm.strings[modelData.tipKey]
-                        iconName: modelData.icon
-                        selected: root.currentPage === modelData.page
-                        Accessible.role: Accessible.PageTab
-                        onClicked: root.openPage(modelData.page)
-                    }
-                }
-                Item { Layout.fillHeight: true }
-                SidebarNavigationButton {
-                    enabled: !root.shortcutsBlocked
-                    objectName: "navigation_4"
-                    labelObjectName: "navigationLabel_4"
-                    Layout.fillWidth: true
-                    text: s["ui.app_settings"]
-                    iconName: "gear"
-                    selected: root.currentPage === 4
-                    Accessible.role: Accessible.PageTab
-                    onClicked: root.openPage(4)
-                }
-                SidebarNavigationButton {
-                    objectName: "aboutNavigation"
-                    labelObjectName: "aboutNavigationLabel"
-                    Layout.fillWidth: true
-                    text: s["nav.about"]
-                    iconName: "info"
-                    enabled: !root.shortcutsBlocked
-                    onClicked: aboutDialog.open()
-                }
+                anchors.leftMargin: 28
+                anchors.rightMargin: 24
+                spacing: 16
+                AppIcon { name:"mouse-simple"; Layout.preferredWidth:24; Layout.preferredHeight:26; iconColor:root.theme.accent }
+                Text { text:"Mouser"; color:root.theme.textPrimary; font { family:"Segoe UI"; pixelSize:25; weight:Font.Black; italic:true } }
+                Text { text:"/"; color:root.theme.textDim; font.pixelSize:23 }
                 Text {
-                    Layout.leftMargin: 12
-                    Layout.bottomMargin: 4
-                    text: "Mouser " + root.versionLabel
-                    font { family: uiState.fontFamily; pixelSize: 12 }
-                    color: root.theme.textSecondary
+                    objectName:"sidebarDeviceName"
+                    Layout.fillWidth:true
+                    text:backend.mouseConnected ? backend.deviceDisplayName : root.s["device.mouse"]
+                    elide:Text.ElideRight
+                    color:root.theme.textPrimary
+                    font { family:uiState.fontFamily; pixelSize:18; weight:Font.DemiBold }
+                }
+                DeviceStatus {
+                    objectName:"sidebarDeviceStatus"
+                    connected:backend.mouseConnected
+                    connectionType:backend.connectionType
+                    batteryLevel:backend.batteryLevel
+                    charging:backend.batteryCharging
+                    theme:root.theme
+                    s:root.s
+                    fontFamily:uiState.fontFamily
+                }
+                SettingsButton {
+                    objectName:"aboutNavigation"
+                    text:root.s["nav.about"] + "  " + root.versionLabel
+                    flat:true
+                    enabled:!root.shortcutsBlocked
+                    onClicked:aboutDialog.open()
                 }
             }
-            Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 1; color: root.theme.border }
+            Rectangle { width:parent.width; height:1; anchors.bottom:parent.bottom; color:root.theme.border }
+        }
+        RowLayout {
+            Layout.alignment:Qt.AlignHCenter
+            spacing:2
+            Repeater {
+                model:root.navModel.concat([{page:4,tipKey:"ui.app_settings"}])
+                AbstractButton {
+                    id: tab
+                    required property var modelData
+                    readonly property bool selected: root.currentPage===modelData.page
+                    readonly property var shortNames: ({"0":"按键配置","1":"滚轮","4":"设置","5":"灯光"})
+                    text:lm.language==="zh_CN" && shortNames[modelData.page] ? shortNames[modelData.page] : root.s[modelData.tipKey]
+                    enabled:!root.shortcutsBlocked
+                    objectName:"navigation_"+modelData.page
+                    implicitWidth:Math.min(168,(root.width-32)/(root.navModel.length+1))
+                    implicitHeight:50
+                    Accessible.role:Accessible.PageTab
+                    onClicked:root.openPage(modelData.page)
+                    contentItem:Text {
+                        objectName:"navigationLabel_"+tab.modelData.page
+                        text:tab.text
+                        elide:Text.ElideRight
+                        horizontalAlignment:Text.AlignHCenter
+                        verticalAlignment:Text.AlignVCenter
+                        color:tab.hovered || tab.visualFocus ? root.theme.accent : root.theme.textPrimary
+                        font { family:uiState.fontFamily; pixelSize:17; bold:tab.selected }
+                    }
+                    background:Rectangle {
+                        color:tab.hovered ? root.theme.bgCard : root.theme.bg
+                        Rectangle {
+                            anchors { bottom:parent.bottom; horizontalCenter:parent.horizontalCenter }
+                            height:tab.selected ? 4 : 1
+                            width:tab.selected ? parent.width*0.78 : parent.width
+                            color:tab.selected || tab.visualFocus ? root.theme.accent : root.theme.border
+                            Behavior on width { NumberAnimation { duration:150 } }
+                        }
+                    }
+                }
+            }
         }
         StackLayout {
             id: contentStack
             Layout.fillWidth: true
             Layout.fillHeight: true
             currentIndex: root.currentPage
+            onCurrentIndexChanged: pageFade.restart()
+            NumberAnimation { id:pageFade; target:contentStack; property:"opacity"; from:0.62; to:1; duration:135 }
             MousePage { id: mousePageView }
             Loader { active: root.currentPage === 1 || item; source: "ScrollPage.qml" }
             Loader { active: (root.currentPage === 2 || item) && backend.hapticSupported; source: "HapticPage.qml" }
